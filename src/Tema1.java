@@ -15,10 +15,8 @@ public class Tema1 {
             throw new IllegalArgumentException("P must be a positive integer");
         }
 
-        List<Order> orders = OrderReader.readOrders(inputPath.resolve("orders.txt"), P);
-
-        List<Product> products = OrderReader.readProducts(inputPath.resolve("order_products.txt"));
-
-
+        TaskQueue taskQueue = new TaskQueue();
+        List<Order> orders = OrderReader.readOrders(inputPath.resolve("orders.txt"),
+                                                    inputPath.resolve("order_products.txt"), P, taskQueue);
     }
 }

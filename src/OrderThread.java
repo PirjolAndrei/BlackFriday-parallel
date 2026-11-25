@@ -1,21 +1,27 @@
 import java.io.IOException;
-import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 public class OrderThread extends Thread {
-    private int id;
-    private List<Order> orders;
-    private long fileSize;
-    private Path orderPath;
-    private int P;
+    private final int id;
+    private final List<Order> orders;
+    private final long fileSize;
+    private final Path orderPath;
+    private final Path productPath;
+    private final int P;
 
-    public OrderThread(int id, int P, Path orderPath) throws IOException {
+    private TaskQueue taskQueue;
+
+    private Exception caughtException;
+
+    public OrderThread(int id, int P, Path orderPath, Path productPath, TaskQueue taskQueue) throws IOException {
         this.id = id;
         this.P = P;
         this.orderPath = orderPath;
+        this.productPath = productPath;
+        this.taskQueue = taskQueue;
 
         fileSize = Files.size(orderPath);
         orders = new ArrayList<>();
@@ -26,32 +32,20 @@ public class OrderThread extends Thread {
         long start = id * fileSize / P;
         long end = (id + 1) * fileSize / P;
 
-        try (RandomAccessFile file = new RandomAccessFile(orderPath.toFile(), "r")) {
-            if (start > 0) {
-                file.seek(start - 1);
+        try {
+            OrderReader.readCurrSectionOrder(start, end, orderPath, orders);
 
-                int previousByte = file.read();
-
-                if (previousByte != '\n') {
-                    file.readLine();
-                }
-            } else {
-                file.seek(start);
-            }
-
-            while (file.getFilePointer() < end) {
-                String line = file.readLine();
-
-                String[] fields = line.split(",");
-
-                orders.add(new Order(fields[0], Integer.parseInt(fields[1]), fields[2]));
-            }
-        } catch (IOException e) {
-            throw new RuntimeException("RandomAccessFile failed", e);
+            OrderReader.readProductsForOrders(productPath, orders);
+        } catch (Exception e) {
+            caughtException = e;
         }
     }
 
     public List<Order> getOrders() {
         return orders;
+    }
+
+    public Exception getCaughtException() {
+        return caughtException;
     }
 }
