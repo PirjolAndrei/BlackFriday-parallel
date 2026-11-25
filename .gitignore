@@ -1,0 +1,9 @@
+*.class
+
+orders_out.txt
+order_products_out.txt
+stats_out.txt
+report_out.txt
+
+.idea/
+.vscode/
