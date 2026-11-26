@@ -37,30 +37,11 @@ public class OrderReader {
         }
     }
 
-    public static List<Order> readOrders(Path orderPath, Path productsPath, int P, TaskQueue taskQueue) throws IOException {
+    public static List<Order> collectOrders(int P, OrderThread[] agents) throws IOException {
         List<Order> finalOrders = new ArrayList<>();
 
-        OrderThread[] threads = new OrderThread[P];
-
         for (int i = 0; i < P; i++) {
-            threads[i] = new OrderThread(i, P, orderPath, productsPath, taskQueue);
-            threads[i].start();
-        }
-
-        for (int i = 0; i < P; i++) {
-            try {
-                threads[i].join();
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-        }
-
-        for (int i = 0; i < P; i++) {
-            if (threads[i].getCaughtException() != null) {
-                throw (new IOException("Thread" + i + "caught an exception", threads[i].getCaughtException()));
-            }
-
-            finalOrders.addAll(threads[i].getOrders());
+            finalOrders.addAll(agents[i].getOrders());
         }
 
         return finalOrders;

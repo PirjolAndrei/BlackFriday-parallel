@@ -29,5 +29,7 @@ public class TaskWorker extends Thread {
 
     private void processTask(ProductTask task) {
         System.out.println("Worker " + id + " is processing task " + task.getProductId());
+
+        task.getOrder().markProductCompleted();
     }
 }

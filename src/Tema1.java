@@ -15,8 +15,47 @@ public class Tema1 {
             throw new IllegalArgumentException("P must be a positive integer");
         }
 
+        Path orderPath = inputPath.resolve("orders.txt");
+        Path productsPath = inputPath.resolve("order_products.txt");
+        OrderOutputWriter outputWriter = new OrderOutputWriter(Paths.get("orders_out.txt"));
         TaskQueue taskQueue = new TaskQueue();
-        List<Order> orders = OrderReader.readOrders(inputPath.resolve("orders.txt"),
-                                                    inputPath.resolve("order_products.txt"), P, taskQueue);
+        OrderThread[] agents = new OrderThread[P];
+        TaskWorker[] workers = new TaskWorker[P];
+
+        WaveCoordinator waveCoordinator = new WaveCoordinator(P);
+
+        for (int i = 0; i < P; i++) {
+            agents[i] = new OrderThread(i, P, orderPath, productsPath, taskQueue, waveCoordinator, outputWriter);
+
+            workers[i] = new TaskWorker(i, taskQueue);
+        }
+
+        for (int i = 0; i < P; i++) {
+            workers[i].start();
+        }
+
+        for (int i = 0; i < P; i++) {
+            agents[i].start();
+        }
+
+        for (int i = 0; i < P; i++) {
+            agents[i].join();
+        }
+
+        outputWriter.close();
+
+        taskQueue.close();
+
+        for (int i = 0; i < P; i++) {
+            workers[i].join();
+        }
+
+        for (int i = 0; i < P; i++) {
+            if (agents[i].getCaughtException() != null) {
+                throw new RuntimeException("Agent " + i + "caught an exception: " + agents[i].getCaughtException());
+            }
+        }
+
+        List<Order> orders = OrderReader.collectOrders(P, agents);
     }
 }

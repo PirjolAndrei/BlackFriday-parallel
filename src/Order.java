@@ -42,4 +42,8 @@ public class Order {
         public List<String> getProducts() {
             return products;
         }
+
+        public String getTier() {
+            return tier;
+        }
 }
