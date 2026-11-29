@@ -4,7 +4,7 @@ import java.util.ArrayList;
 public class Order {
         private final String orderId;
         private final int nrProducts;
-        private String tier;
+        private final String tier;
         private final List<String> products;
         private int completedProducts;
 

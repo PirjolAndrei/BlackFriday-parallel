@@ -3,7 +3,6 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,16 +34,6 @@ public class OrderReader {
                 orders.add(new Order(fields[0], Integer.parseInt(fields[1]), fields[2]));
             }
         }
-    }
-
-    public static List<Order> collectOrders(int P, OrderThread[] agents) throws IOException {
-        List<Order> finalOrders = new ArrayList<>();
-
-        for (int i = 0; i < P; i++) {
-            finalOrders.addAll(agents[i].getOrders());
-        }
-
-        return finalOrders;
     }
 
     public static void readProductsForOrders(Path productsPath, List<Order> orders) throws IOException {

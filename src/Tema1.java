@@ -1,6 +1,5 @@
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.List;
 
 public class Tema1 {
     public static void main(String[] args) throws Exception {
@@ -18,20 +17,37 @@ public class Tema1 {
         Path orderPath = inputPath.resolve("orders.txt");
         Path productsPath = inputPath.resolve("order_products.txt");
         OrderOutputWriter outputWriter = new OrderOutputWriter(Paths.get("orders_out.txt"));
+
         TaskQueue taskQueue = new TaskQueue();
+
         OrderThread[] agents = new OrderThread[P];
         TaskWorker[] workers = new TaskWorker[P];
+        Courier[] couriers = new Courier[P];
 
-        WaveCoordinator waveCoordinator = new WaveCoordinator(P);
+        Ramp ramp = new Ramp();
+        WaveCoordinator waveCoordinator = new WaveCoordinator(P, ramp);
+
+        ProductOutputWriter productOutputWriter = new ProductOutputWriter(Paths.get("order_products_out.txt"));
+
+        ThreadExceptionManager exceptionManager = new ThreadExceptionManager();
 
         for (int i = 0; i < P; i++) {
-            agents[i] = new OrderThread(i, P, orderPath, productsPath, taskQueue, waveCoordinator, outputWriter);
+            agents[i] = new OrderThread(i, P, orderPath, productsPath, taskQueue, waveCoordinator, outputWriter, exceptionManager);
+            exceptionManager.addThread(agents[i]);
 
-            workers[i] = new TaskWorker(i, taskQueue);
+            workers[i] = new TaskWorker(taskQueue, ramp, productOutputWriter, exceptionManager);
+            exceptionManager.addThread(workers[i]);
+
+            couriers[i] = new Courier(i, ramp, waveCoordinator, exceptionManager);
+            exceptionManager.addThread(couriers[i]);
         }
 
         for (int i = 0; i < P; i++) {
             workers[i].start();
+        }
+
+        for (int i = 0; i < P; i++) {
+            couriers[i].start();
         }
 
         for (int i = 0; i < P; i++) {
@@ -42,7 +58,9 @@ public class Tema1 {
             agents[i].join();
         }
 
-        outputWriter.close();
+        for (int i = 0; i < P; i++) {
+            couriers[i].join();
+        }
 
         taskQueue.close();
 
@@ -50,12 +68,21 @@ public class Tema1 {
             workers[i].join();
         }
 
+        outputWriter.close();
+        productOutputWriter.close();
+
         for (int i = 0; i < P; i++) {
             if (agents[i].getCaughtException() != null) {
                 throw new RuntimeException("Agent " + i + "caught an exception: " + agents[i].getCaughtException());
             }
-        }
 
-        List<Order> orders = OrderReader.collectOrders(P, agents);
+            if (workers[i].getCaughtException() != null) {
+                throw new RuntimeException("TaskWorker " + i +  "caught an exception: " + workers[i].getCaughtException());
+            }
+
+            if (couriers[i].getCaughtException() != null) {
+                throw new RuntimeException("Courier " + i + " caught an exception: " + couriers[i].getCaughtException());
+            }
+        }
     }
 }

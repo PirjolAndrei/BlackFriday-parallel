@@ -1,19 +1,29 @@
-public class TaskWorker extends Thread {
-    private TaskQueue taskQueue;
-    private int id;
+import java.io.IOException;
 
-    public TaskWorker(int id, TaskQueue taskQueue) {
-        this.id = id;
+public class TaskWorker extends Thread {
+    private final TaskQueue taskQueue;
+    private final Ramp ramp;
+
+    private final ProductOutputWriter outputWriter;
+
+    private Exception caughtException;
+    private final ThreadExceptionManager exceptionManager;
+
+    public TaskWorker(TaskQueue taskQueue, Ramp ramp, ProductOutputWriter outputWriter,
+                      ThreadExceptionManager exceptionManager) {
         this.taskQueue = taskQueue;
+        this.ramp = ramp;
+        this.outputWriter = outputWriter;
+        this.exceptionManager = exceptionManager;
     }
 
     @Override
     public void run() {
         while (true) {
-            ProductTask task = null;
+            ProductTask task;
 
             try  {
-                task = (ProductTask) taskQueue.take();
+                task = taskQueue.take();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return;
@@ -23,13 +33,25 @@ public class TaskWorker extends Thread {
                 return;
             }
 
-            processTask(task);
+            try {
+                processTask(task);
+            } catch (Exception e) {
+                caughtException = e;
+                exceptionManager.interruptThread();
+                return;
+            }
         }
     }
 
-    private void processTask(ProductTask task) {
-        System.out.println("Worker " + id + " is processing task " + task.getProductId());
+    private void processTask(ProductTask task) throws IOException, InterruptedException {
+        outputWriter.writeProduct(task);
 
-        task.getOrder().markProductCompleted();
+        ramp.putProduct(task);
+
+        task.order().markProductCompleted();
+    }
+
+    public Exception getCaughtException() {
+        return caughtException;
     }
 }

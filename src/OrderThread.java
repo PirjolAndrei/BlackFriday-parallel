@@ -6,22 +6,28 @@ import java.util.List;
 
 public class OrderThread extends Thread {
     private final int id;
+
     private final List<Order> orders;
+    private final List<List<Order>> tieredOrders;
+
     private final long fileSize;
     private final Path orderPath;
     private final Path productPath;
+
     private final int P;
+
     private final WaveCoordinator waveCoordinator;
+
     private final OrderOutputWriter outputWriter;
 
     private final TaskQueue taskQueue;
 
     private Exception caughtException;
-
-    private final List<List<Order>> tieredOrders;
+    private final ThreadExceptionManager exceptionManager;
 
     public OrderThread(int id, int P, Path orderPath, Path productPath, TaskQueue taskQueue,
-                       WaveCoordinator waveCoordinator, OrderOutputWriter outputWriter) throws IOException {
+                       WaveCoordinator waveCoordinator, OrderOutputWriter outputWriter,
+                       ThreadExceptionManager exceptionManager) throws IOException {
         this.id = id;
         this.P = P;
         this.orderPath = orderPath;
@@ -35,9 +41,11 @@ public class OrderThread extends Thread {
 
         tieredOrders = new ArrayList<>();
 
-        for (int i = 0; i <= 2; i++) {
+        for (int i = 0; i < 3; i++) {
             tieredOrders.add(new ArrayList<>());
         }
+
+        this.exceptionManager = exceptionManager;
     }
 
     @Override
@@ -52,20 +60,19 @@ public class OrderThread extends Thread {
 
             divideByTiers();
 
-            for (int tier = 0; tier <= 2; tier++) {
+            for (int tier = 0; tier < 3; tier++) {
                 List<Order> currOrders = tieredOrders.get(tier);
 
                 processOrders(currOrders);
 
                 waveCoordinator.awaitAgents();
+
+                waveCoordinator.awaitWave();
             }
         } catch (Exception e) {
             caughtException = e;
+            exceptionManager.interruptThread();
         }
-    }
-
-    public List<Order> getOrders() {
-        return orders;
     }
 
     public Exception getCaughtException() {
@@ -90,22 +97,6 @@ public class OrderThread extends Thread {
             case "ECONOMY" -> 2;
             default -> throw new IllegalArgumentException("Invalid tier: " + tier);
         };
-    }
-
-    private void submitTasks(List<Order> currOrders) {
-        for (Order order : currOrders) {
-            for (String productId : order.getProducts()) {
-                ProductTask task = new ProductTask(order, productId);
-
-                taskQueue.submit(task);
-            }
-        }
-    }
-
-    private void waitForOrders(List<Order> currOrders) throws InterruptedException {
-        for (Order order : currOrders) {
-            order.waitUntilCompleted();
-        }
     }
     
     private void processOrders(List<Order> currOrders) throws InterruptedException, IOException {
