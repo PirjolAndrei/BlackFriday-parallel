@@ -1,5 +1,7 @@
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Tema1 {
     public static void main(String[] args) throws Exception {
@@ -60,6 +62,12 @@ public class Tema1 {
             agents[i].join();
         }
 
+        List<Order> allOrders = new ArrayList<>();
+
+        for (OrderThread agent : agents) {
+            allOrders.addAll(agent.getOrders());
+        }
+
         for (int i = 0; i < P; i++) {
             couriers[i].join();
         }
@@ -88,5 +96,7 @@ public class Tema1 {
         }
 
         stats.writeStats(Path.of("stats_out.txt"));
+
+        ProductReport.writeReport(allOrders, P, Path.of("raport_out.txt"));
     }
 }

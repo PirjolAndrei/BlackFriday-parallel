@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 public class OrderThread extends Thread {
@@ -120,5 +121,9 @@ public class OrderThread extends Thread {
 
             stats.registerShippedOrder(getTierIndex(order.getTier()), order.getNrProducts());
         }
+    }
+
+    public List<Order> getOrders() {
+        return orders;
     }
 }
