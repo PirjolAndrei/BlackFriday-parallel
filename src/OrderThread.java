@@ -25,9 +25,11 @@ public class OrderThread extends Thread {
     private Exception caughtException;
     private final ThreadExceptionManager exceptionManager;
 
+    private final Stats stats;
+
     public OrderThread(int id, int P, Path orderPath, Path productPath, TaskQueue taskQueue,
                        WaveCoordinator waveCoordinator, OrderOutputWriter outputWriter,
-                       ThreadExceptionManager exceptionManager) throws IOException {
+                       ThreadExceptionManager exceptionManager, Stats stats) throws IOException {
         this.id = id;
         this.P = P;
         this.orderPath = orderPath;
@@ -46,6 +48,8 @@ public class OrderThread extends Thread {
         }
 
         this.exceptionManager = exceptionManager;
+
+        this.stats = stats;
     }
 
     @Override
@@ -111,8 +115,10 @@ public class OrderThread extends Thread {
             }
             
             order.waitUntilCompleted();
-            
+
             outputWriter.writeOrder(order);
+
+            stats.registerShippedOrder(getTierIndex(order.getTier()), order.getNrProducts());
         }
     }
 }

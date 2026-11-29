@@ -5,14 +5,19 @@ public class Courier  extends Thread {
     private final int id;
     private final Ramp ramp;
     private final WaveCoordinator waveCoordinator;
+
     private Exception caughtException;
     private final ThreadExceptionManager exceptionManager;
 
-    public Courier(int id, Ramp ramp, WaveCoordinator waveCoordinator, ThreadExceptionManager exceptionManager) {
+    private final Stats stats;
+
+    public Courier(int id, Ramp ramp, WaveCoordinator waveCoordinator, ThreadExceptionManager exceptionManager, Stats stats) {
         this.id = id;
         this.ramp = ramp;
         this.waveCoordinator = waveCoordinator;
         this.exceptionManager = exceptionManager;
+
+        this.stats = stats;
     }
 
     @Override
@@ -27,6 +32,7 @@ public class Courier  extends Thread {
                     }
 
                     deliverBatch(batch);
+                    stats.registerCourierTrip(wave);
                 }
 
                 waveCoordinator.awaitWave();

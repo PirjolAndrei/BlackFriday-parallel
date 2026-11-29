@@ -31,14 +31,16 @@ public class Tema1 {
 
         ThreadExceptionManager exceptionManager = new ThreadExceptionManager();
 
+        Stats stats = new Stats();
+
         for (int i = 0; i < P; i++) {
-            agents[i] = new OrderThread(i, P, orderPath, productsPath, taskQueue, waveCoordinator, outputWriter, exceptionManager);
+            agents[i] = new OrderThread(i, P, orderPath, productsPath, taskQueue, waveCoordinator, outputWriter, exceptionManager, stats);
             exceptionManager.addThread(agents[i]);
 
             workers[i] = new TaskWorker(taskQueue, ramp, productOutputWriter, exceptionManager);
             exceptionManager.addThread(workers[i]);
 
-            couriers[i] = new Courier(i, ramp, waveCoordinator, exceptionManager);
+            couriers[i] = new Courier(i, ramp, waveCoordinator, exceptionManager, stats);
             exceptionManager.addThread(couriers[i]);
         }
 
@@ -84,5 +86,7 @@ public class Tema1 {
                 throw new RuntimeException("Courier " + i + " caught an exception: " + couriers[i].getCaughtException());
             }
         }
+
+        stats.writeStats(Path.of("stats_out.txt"));
     }
 }
