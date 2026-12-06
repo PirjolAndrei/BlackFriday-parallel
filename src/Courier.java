@@ -2,7 +2,6 @@ import java.util.List;
 import java.util.concurrent.BrokenBarrierException;
 
 public class Courier  extends Thread {
-    private final int id;
     private final Ramp ramp;
     private final WaveCoordinator waveCoordinator;
 
@@ -11,8 +10,7 @@ public class Courier  extends Thread {
 
     private final Stats stats;
 
-    public Courier(int id, Ramp ramp, WaveCoordinator waveCoordinator, ThreadExceptionManager exceptionManager, Stats stats) {
-        this.id = id;
+    public Courier (Ramp ramp, WaveCoordinator waveCoordinator, ThreadExceptionManager exceptionManager, Stats stats) {
         this.ramp = ramp;
         this.waveCoordinator = waveCoordinator;
         this.exceptionManager = exceptionManager;
@@ -31,7 +29,6 @@ public class Courier  extends Thread {
                         break;
                     }
 
-                    deliverBatch(batch);
                     stats.registerCourierTrip(wave);
                 }
 
@@ -45,10 +42,6 @@ public class Courier  extends Thread {
             caughtException = e;
             exceptionManager.interruptThread();
         }
-    }
-
-    private void deliverBatch(List<ProductTask> batch) {
-        System.out.println("Courier " + id + " delivered " + batch.size() + " products.");
     }
 
     public Exception getCaughtException() {

@@ -42,7 +42,7 @@ public class Tema1 {
             workers[i] = new TaskWorker(taskQueue, ramp, productOutputWriter, exceptionManager);
             exceptionManager.addThread(workers[i]);
 
-            couriers[i] = new Courier(i, ramp, waveCoordinator, exceptionManager, stats);
+            couriers[i] = new Courier(ramp, waveCoordinator, exceptionManager, stats);
             exceptionManager.addThread(couriers[i]);
         }
 

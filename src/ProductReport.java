@@ -6,6 +6,7 @@ import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.TimeUnit;
 
 public class ProductReport {
     public static void writeReport(List<Order> orders, int P, Path path) throws IOException {
@@ -13,7 +14,8 @@ public class ProductReport {
 
         int split = Math.max(1, products.size() / P);
 
-        ForkJoinPool pool = new ForkJoinPool(P);
+        ForkJoinPool pool = new ForkJoinPool(P, ForkJoinPool.defaultForkJoinWorkerThreadFactory, null, false,
+                                             P, P, 0, null, 60L, TimeUnit.SECONDS);
 
         ProductFrequencyTask wholeTask = new ProductFrequencyTask(products, 0, products.size(), split);
 
